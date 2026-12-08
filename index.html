@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Clark ODCO" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23818cf8' font-family='Arial,sans-serif' font-weight='bold' font-size='26'%3ECT%3C/text%3E%3C/svg%3E" />
   <title>Transshipment/Redocs/TUG Monitoring - Port of Clark ODCO</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -387,7 +393,10 @@
             <p id="drive-sync-status" class="text-[11px] text-slate-600 mt-1">Linked to <code>port_of_clark_odco_data.json</code> (ID: 1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ). Paste your Apps Script URL to enable automatic Drive sync.</p>
           </div>
         </div>
-        <p class="text-[11px] text-slate-500">All users read and write to this unified data store. Exiting a session preserves all records for the next user.</p>
+        <button id="btn-download-prelinked" type="button" class="w-full px-4 py-2.5 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Download Pre-Linked Webpage (index.html) for Other Devices
+        </button>
+        <p class="text-[11px] text-slate-500">All users read and write to this unified data store. Use the pre-linked download to share the app with your Apps Script sync URL already embedded.</p>
       </div>
     </div>
   </div>
@@ -599,6 +608,15 @@
       </div>
     </section>
 
+    <!-- Mobile Bottom App Bar -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-xs border-t border-slate-800 px-2 py-1.5 flex items-center justify-around text-[11px] font-semibold text-slate-200 no-print">
+      <button type="button" data-mob-nav="entry" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-800">Entry</button>
+      <button type="button" data-mob-nav="totals" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-800">Totals</button>
+      <button type="button" data-mob-nav="ledger" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-800">Ledger</button>
+      <button type="button" data-mob-nav="print" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white">Print</button>
+    </nav>
+    <div class="h-14 sm:hidden no-print"></div>
+
     <!-- Print-Only Sign-off Footer -->
     <div class="print-only pt-8 grid grid-cols-3 gap-8 text-xs text-slate-700">
       <div><div class="border-t border-slate-400 pt-1.5 font-medium">Prepared By</div></div>
@@ -684,6 +702,7 @@
 
       const CENTRAL_STORAGE_KEY = 'cargo_centralized_hub_v2';
       const LEGACY_STORAGE_KEY = 'cargo_payable_tracker_v1';
+      const DEFAULT_SYNC_URL = ""; /*__SYNC_URL_MARKER__*/
 
       const DEFAULT_USERS = [
         { id: 'usr-admin', username: 'admin', displayName: 'System Admin', role: 'ADMIN', password: 'admin123', pin: '1234' },
@@ -861,7 +880,7 @@
         defaultRate: 25,
         driveFolderUrl: 'https://drive.google.com/drive/folders/1Pjha7xw8_Tih8w5ph_ZauPN9HSkLgq7n',
         driveFileUrl: 'https://drive.google.com/file/d/1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ/view?usp=drive_link',
-        driveScriptUrl: '',
+        driveScriptUrl: DEFAULT_SYNC_URL,
         autoSync: true,
         lastUpdated: new Date().toISOString(),
         activePeriodTab: 'yearly',
@@ -1048,7 +1067,7 @@
             state.defaultRate = typeof parsed.defaultRate === 'number' ? parsed.defaultRate : 25;
             state.driveFolderUrl = parsed.driveFolderUrl || 'https://drive.google.com/drive/folders/1Pjha7xw8_Tih8w5ph_ZauPN9HSkLgq7n';
             state.driveFileUrl = parsed.driveFileUrl || 'https://drive.google.com/file/d/1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ/view?usp=drive_link';
-            state.driveScriptUrl = parsed.driveScriptUrl || '';
+            state.driveScriptUrl = parsed.driveScriptUrl || DEFAULT_SYNC_URL;
             state.autoSync = parsed.autoSync !== false;
             state.lastUpdated = parsed.lastUpdated || new Date().toISOString();
             return;
@@ -1086,6 +1105,7 @@
         try {
           const res = await fetch(endpoint, {
             method: 'POST',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               version: 2,
@@ -1111,7 +1131,7 @@
         if (!endpoint.startsWith('https://')) return;
         if (!silent) driveSyncStatus.textContent = 'Pulling common data from Google Drive...';
         try {
-          const res = await fetch(endpoint);
+          const res = await fetch(endpoint, { redirect: 'follow' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const parsed = await res.json();
           if (!Array.isArray(parsed.transactions)) throw new Error('Invalid JSON');
@@ -2021,16 +2041,34 @@
         }
       });
 
-      loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        let matched = null;
+      function findMatchingUser() {
         if (state.loginMode === 'password') {
           const uname = loginUsername.value.trim().toLowerCase();
-          const pwd = loginPassword.value;
-          matched = state.users.find((u) => u.username.toLowerCase() === uname && u.password === pwd);
-        } else {
-          const pin = loginPin.value.trim();
-          matched = state.users.find((u) => u.pin === pin);
+          const pwd = loginPassword.value.trim();
+          return state.users.find((u) => String(u.username || '').trim().toLowerCase() === uname && String(u.password || '').trim() === pwd);
+        }
+        const pin = loginPin.value.trim();
+        return state.users.find((u) => String(u.pin || '').trim() === pin);
+      }
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        loginError.classList.add('hidden');
+        let matched = findMatchingUser();
+
+        if (!matched && state.driveScriptUrl && state.driveScriptUrl.startsWith('https://')) {
+          const submitBtn = loginForm.querySelector('button[type="submit"]');
+          const origText = submitBtn ? submitBtn.textContent : 'Sign In';
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Syncing accounts...';
+          }
+          await pullFromDrive(true);
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+          }
+          matched = findMatchingUser();
         }
 
         if (!matched) {
@@ -2063,7 +2101,7 @@
         e.preventDefault();
         const uname = recUsername.value.trim().toLowerCase();
         const pin = recPinForPass.value.trim();
-        const newPwd = recNewPassword.value;
+        const newPwd = recNewPassword.value.trim();
         const idx = state.users.findIndex((u) => u.username.toLowerCase() === uname && u.pin === pin);
         recPasswordResult.classList.remove('hidden');
         if (idx !== -1) {
@@ -2112,7 +2150,7 @@
         const username = uUsername.value.trim();
         const displayName = uDisplay.value.trim();
         const role = uRole.value;
-        const password = uPassword.value;
+        const password = uPassword.value.trim();
         const pin = uPin.value.trim();
 
         if (!isAdmin() && (role === 'ADMIN' || role === 'SUB_ADMIN')) {
@@ -2151,6 +2189,7 @@
         }
 
         saveState();
+        pushToDrive(true);
         resetUserForm();
         renderUsersTable();
         applyRoleUI();
@@ -2275,6 +2314,43 @@ function doPost(e) {
 
       btnExportCsv.addEventListener('click', exportCsv);
       btnPrintReport.addEventListener('click', printReport);
+
+      document.querySelectorAll('[data-mob-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.mobNav;
+          if (target === 'entry') {
+            if (canEditData()) entryFormSection.scrollIntoView({ behavior: 'smooth' });
+            else showToast('Guest mode is view-only.', 'error');
+          } else if (target === 'totals') {
+            runningTotalsContainer.scrollIntoView({ behavior: 'smooth' });
+          } else if (target === 'ledger') {
+            ledgerTbody.closest('section').scrollIntoView({ behavior: 'smooth' });
+          } else if (target === 'print') {
+            openPrinterModal('full');
+          }
+        });
+      });
+
+      document.getElementById('btn-download-prelinked').addEventListener('click', () => {
+        const scriptUrl = (driveScriptUrlInput.value || state.driveScriptUrl || '').trim();
+        let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        if (scriptUrl.startsWith('https://')) {
+          html = html.replace(
+            /const DEFAULT_SYNC_URL = [^;]+; \/\*__SYNC_URL_MARKER__\*\//,
+            `const DEFAULT_SYNC_URL = ${JSON.stringify(scriptUrl)}; /*__SYNC_URL_MARKER__*/`
+          );
+        }
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(scriptUrl ? 'Downloaded pre-linked index.html!' : 'Downloaded index.html.');
+      });
       function openPrinterModal(defaultScope = 'full') {
         printScope.value = defaultScope;
         printFilterType.value = state.filterType;
