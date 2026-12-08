@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transshipment/Redocs/TUG Monitoring - Port of Clark ODCO</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .print-only {
+      display: none;
+    }
+    @media print {
+      @page {
+        size: landscape;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      th, td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 4px 6px !important;
+      }
+      body.print-voucher-mode > *:not(#voucher-modal) {
+        display: none !important;
+      }
+      body.print-voucher-mode #voucher-modal {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      body.print-voucher-mode #voucher-modal-card {
+        box-shadow: none !important;
+        border: 1px solid #94a3b8 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased overflow-x-hidden">
+  <!-- Sign-In / Exit Lock / Recovery Modal (No viewable admin credentials) -->
+  <div id="login-modal" class="min-h-screen w-full flex items-center justify-center bg-slate-900 p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">Transshipment/Redocs/TUG Monitoring - Port of Clark ODCO</h3>
+          <p class="text-xs text-slate-400">Common data storage for Admin, Sub-Admin &amp; Guest</p>
+        </div>
+        <button id="login-close" type="button" class="text-slate-400 hover:text-white text-xs font-semibold px-2 py-1">Close</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex gap-1 bg-slate-100 p-1 rounded-lg">
+          <button type="button" id="login-mode-pass" class="flex-1 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition">Password</button>
+          <button type="button" id="login-mode-pin" class="flex-1 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">Quick PIN</button>
+          <button type="button" id="login-mode-recover" class="flex-1 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">Recovery</button>
+        </div>
+
+        <!-- Password / PIN Form -->
+        <form id="login-form" class="space-y-3">
+          <div id="login-credentials-fields" class="space-y-3">
+            <div>
+              <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+              <input id="login-username" type="text" autocomplete="username" placeholder="Enter username" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <div class="relative">
+                <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter password" class="w-full rounded-lg border border-slate-300 px-3 py-2 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button id="btn-toggle-login-pw" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 hover:text-slate-800">Show</button>
+              </div>
+            </div>
+          </div>
+          <div id="login-pin-fields" class="hidden space-y-3">
+            <div>
+              <label for="login-pin" class="block text-xs font-semibold text-slate-700 mb-1">User PIN</label>
+              <input id="login-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Enter 4–6 digit PIN" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <p id="login-error" class="hidden text-xs text-rose-600 font-medium"></p>
+          <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Sign In</button>
+          <div class="text-center pt-1">
+            <button id="btn-forgot-link" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 underline">
+              Forgot Username or Password?
+            </button>
+          </div>
+        </form>
+
+        <!-- Username & Password Recovery Panel -->
+        <div id="recovery-panel" class="hidden space-y-4">
+          <form id="recover-username-form" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Recover Username</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="rec-display-name" type="text" required placeholder="Full / Display Name" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="rec-pin-for-user" type="password" inputmode="numeric" maxlength="6" required placeholder="Registered PIN" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button type="submit" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition">Find Username</button>
+            <p id="rec-username-result" class="hidden text-xs font-medium"></p>
+          </form>
+
+          <form id="recover-password-form" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Reset Password</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="rec-username" type="text" required placeholder="Username" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="rec-pin-for-pass" type="password" inputmode="numeric" maxlength="6" required placeholder="Registered PIN" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <input id="rec-new-password" type="password" required minlength="4" placeholder="New Password (min 4 chars)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Reset Password</button>
+            <p id="rec-password-result" class="hidden text-xs font-medium"></p>
+          </form>
+          <button id="btn-back-to-login" type="button" class="w-full py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            &larr; Back to Sign In
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-500">Need read-only access?</span>
+          <button id="btn-continue-guest" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+            Guest (View Only)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell" class="hidden">
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-bold text-sm shrink-0">CT</span>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Transshipment/Redocs/TUG Monitoring - Port of Clark ODCO</h1>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Common Data Storage &bull; Transshipment &bull; Redocs &bull; Transit &bull; T.U.G.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="role-badge-wrap" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">
+          <span class="text-slate-400">User:</span>
+          <span id="current-user-name" class="font-semibold text-white">admin</span>
+          <span id="current-role-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">ADMIN</span>
+        </div>
+        <div id="users-menu-wrap" class="relative">
+          <button id="btn-users-pins" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 transition">
+            Users / PINs <span class="text-[10px]">&#9662;</span>
+          </button>
+          <div id="users-menu-dropdown" class="hidden absolute right-0 mt-1.5 w-48 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-1.5 z-40">
+            <button id="menu-add-user" type="button" class="w-full text-left px-3.5 py-2 text-xs font-medium hover:bg-indigo-50 hover:text-indigo-700 transition">
+              + Add User
+            </button>
+            <button id="menu-delete-user" type="button" class="w-full text-left px-3.5 py-2 text-xs font-medium hover:bg-rose-50 hover:text-rose-700 transition">
+              &minus; Delete User
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button id="menu-manage-users" type="button" class="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+              Manage All Users / PINs
+            </button>
+          </div>
+        </div>
+        <button id="btn-data-hub" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <span id="header-drive-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>Drive Sync</span>
+        </button>
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Export CSV
+        </button>
+        <button id="btn-print-report" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Printable Version
+        </button>
+        <button id="btn-open-printer" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+          Print
+        </button>
+        <button id="btn-exit-session" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/90 hover:bg-rose-500 text-white transition">
+          Exit
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Guest View-Only Notice Banner -->
+  <div id="guest-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-bold text-[10px] uppercase tracking-wider">GUEST — VIEW ONLY</span>
+        <span>Read-only access to Weekly/Monthly/Yearly running totals, date-range filters, CSV export, and printable reports or cargo vouchers.</span>
+      </div>
+      <button id="btn-guest-login" type="button" class="font-semibold text-indigo-700 hover:text-indigo-900 underline">Sign In</button>
+    </div>
+  </div>
+
+  <!-- Print-Only Formal Header -->
+  <div class="print-only max-w-7xl mx-auto px-4 pt-2 pb-4 border-b-2 border-slate-800 mb-4">
+    <div class="flex justify-between items-end">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Transshipment/Redocs/TUG Monitoring - Port of Clark ODCO &mdash; Report</h1>
+        <p class="text-xs text-slate-600">Transshipment, Redocs, Transit &amp; Transfer Under Guard (T.U.G.) Common Ledger</p>
+      </div>
+      <div class="text-right text-xs text-slate-600">
+        <div id="print-generated-at"></div>
+        <div id="print-filter-summary"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-5">
+      <h3 id="confirm-title" class="text-base font-semibold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
+        <button id="confirm-ok" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users & PINs Management Modal (Admin creates Sub-Admin/Admin/Guest; Sub-Admin manages Guest only) -->
+  <div id="users-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold">Users &amp; PINs Management</h3>
+          <p id="users-modal-subtitle" class="text-xs text-slate-400">Manage system access accounts</p>
+        </div>
+        <button id="users-close" type="button" class="text-slate-400 hover:text-white text-xs font-semibold px-2 py-1">Close</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5">
+        <!-- Add / Edit User Form -->
+        <form id="user-form" class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 id="user-form-title" class="text-xs font-bold uppercase tracking-wider text-indigo-700">Create New User</h4>
+            <button id="btn-user-form-reset" type="button" class="text-xs text-slate-500 hover:text-slate-800 underline">Reset</button>
+          </div>
+          <input type="hidden" id="user-edit-id" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+              <label for="u-username" class="block text-xs font-medium text-slate-700 mb-1">Username <span class="text-rose-500">*</span></label>
+              <input id="u-username" type="text" required placeholder="e.g., jdoe" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="u-display" class="block text-xs font-medium text-slate-700 mb-1">Display Name <span class="text-rose-500">*</span></label>
+              <input id="u-display" type="text" required placeholder="e.g., Jane Doe" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="u-role" class="block text-xs font-medium text-slate-700 mb-1">Role <span class="text-rose-500">*</span></label>
+              <select id="u-role" required class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ADMIN">ADMIN (Full Access)</option>
+                <option value="SUB_ADMIN">SUB-ADMIN (Operations)</option>
+                <option value="GUEST">GUEST (View Only)</option>
+              </select>
+            </div>
+            <div>
+              <label for="u-password" class="block text-xs font-medium text-slate-700 mb-1">Password <span class="text-rose-500">*</span></label>
+              <input id="u-password" type="password" required placeholder="Password" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="u-pin" class="block text-xs font-medium text-slate-700 mb-1">Recovery PIN (4–6 digits) <span class="text-rose-500">*</span></label>
+              <input id="u-pin" type="password" inputmode="numeric" required pattern="[0-9]{4,6}" maxlength="6" placeholder="4–6 digits" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button id="btn-user-submit" type="submit" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Add User</button>
+          </div>
+        </form>
+
+        <!-- Existing Users Table -->
+        <div class="border border-slate-200 rounded-xl overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-semibold">Display Name</th>
+                <th class="py-2.5 px-3 font-semibold">Username</th>
+                <th class="py-2.5 px-3 font-semibold">Role</th>
+                <th class="py-2.5 px-3 font-semibold">Password</th>
+                <th class="py-2.5 px-3 font-semibold">PIN</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Common Data Storage Hub Modal -->
+  <div id="datahub-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Common Data Storage Hub</h3>
+          <p class="text-xs text-slate-400">Shared storage across Admin, Sub-Admin, and Guest</p>
+        </div>
+        <button id="datahub-close" type="button" class="text-slate-400 hover:text-white text-xs font-semibold px-2 py-1">Close</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+          <div class="flex justify-between"><span class="text-slate-500">Total Shipments in Common Store:</span><span id="hub-tx-count" class="font-bold text-slate-900">0</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Registered Users:</span><span id="hub-user-count" class="font-bold text-slate-900">0</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Last Updated:</span><span id="hub-last-updated" class="font-medium text-slate-700">—</span></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-export-json" type="button" class="px-4 py-2.5 rounded-lg font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            Download Backup (.json)
+          </button>
+          <label class="px-4 py-2.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-center cursor-pointer transition">
+            Restore Backup (.json)
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-900">Google Drive Sync (All Users)</span>
+            <div class="flex items-center gap-1.5">
+              <a id="drive-open-file-link" href="https://drive.google.com/file/d/1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ/view?usp=drive_link" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+                Open Drive File
+              </a>
+              <a id="drive-open-link" href="https://drive.google.com/drive/folders/1Pjha7xw8_Tih8w5ph_ZauPN9HSkLgq7n" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 transition">
+                Open Folder
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <label for="drive-file-url" class="block text-[11px] font-medium text-slate-700 mb-1">Linked Google Drive Data File URL</label>
+            <input id="drive-file-url" type="url" value="https://drive.google.com/file/d/1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ/view?usp=drive_link" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label for="drive-folder-url" class="block text-[11px] font-medium text-slate-700 mb-1">Linked Google Drive Folder URL</label>
+            <div class="flex gap-1.5">
+              <input id="drive-folder-url" type="url" value="https://drive.google.com/drive/folders/1Pjha7xw8_Tih8w5ph_ZauPN9HSkLgq7n" class="flex-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="btn-save-drive-url" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition">Save Links</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="drive-script-url" class="block text-[11px] font-medium text-slate-700 mb-1">Apps Script Sync Endpoint (Optional, for 1-click Auto-Sync)</label>
+            <div class="flex gap-1.5">
+              <input id="drive-script-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="btn-sync-push" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">Push</button>
+              <button id="btn-sync-pull" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Pull</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer">
+                <input id="drive-auto-sync" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                Auto-Sync on load &amp; every save
+              </label>
+              <div class="flex items-center gap-2">
+                <button id="btn-copy-gas" type="button" class="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 underline">1. Copy Code.gs</button>
+                <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 underline">2. Open Apps Script &rarr;</a>
+              </div>
+            </div>
+            <p id="drive-sync-status" class="text-[11px] text-slate-600 mt-1">Linked to <code>port_of_clark_odco_data.json</code> (ID: 1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ). Paste your Apps Script URL to enable automatic Drive sync.</p>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">All users read and write to this unified data store. Exiting a session preserves all records for the next user.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Individual Cargo Voucher Modal -->
+  <div id="voucher-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div id="voucher-modal-card" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between no-print sticky top-0">
+        <h3 class="text-sm font-bold">Cargo Transaction Voucher</h3>
+        <div class="flex items-center gap-2">
+          <button id="btn-print-voucher" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Print Voucher</button>
+          <button id="voucher-close" type="button" class="text-slate-400 hover:text-white text-xs font-semibold px-2 py-1">Close</button>
+        </div>
+      </div>
+      <div id="voucher-content" class="p-5 sm:p-6 space-y-5 text-xs text-slate-800"></div>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
+    <!-- Top KPI Summary Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 print-break-avoid">
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs print-card">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Payable Amount</div>
+        <div id="kpi-payable" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1 tabular-nums">₱0.00</div>
+        <div id="kpi-count" class="text-xs text-slate-500 mt-1">0 transactions</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs print-card">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Weight</div>
+        <div id="kpi-weight" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">0.00 kg</div>
+        <div class="text-xs text-slate-500 mt-1">Cumulative cargo weight</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs print-card">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total No. of Pieces</div>
+        <div id="kpi-pieces" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">0</div>
+        <div class="text-xs text-slate-500 mt-1">Cumulative pieces handled</div>
+      </div>
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs print-card">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Formula, Rate &amp; Weight Unit</div>
+        <div class="text-sm font-semibold text-slate-800 mt-1">Payable = Weight &times; Rate</div>
+        <div id="rate-controls-wrap" class="flex flex-wrap items-center gap-1.5 mt-1.5 no-print">
+          <select id="currency-select" aria-label="Currency" class="text-xs border border-slate-300 rounded-md px-1.5 py-1 bg-slate-50 text-slate-700">
+            <option value="PHP">PHP (₱)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+          <input id="default-rate-input" type="number" step="0.01" min="0" value="25.00" aria-label="Default Rate Multiplier" class="w-18 text-xs border border-slate-300 rounded-md px-2 py-1 tabular-nums" />
+          <select id="weight-unit-select" aria-label="Weight Unit" class="text-xs border border-slate-300 rounded-md px-1.5 py-1 bg-slate-50 text-slate-700">
+            <option value="kg">/ kg</option>
+            <option value="lbs">/ lbs</option>
+            <option value="MT">/ MT</option>
+          </select>
+        </div>
+        <div id="rate-readonly-note" class="hidden text-xs text-slate-600 mt-1.5 no-print"></div>
+        <div id="print-rate-note" class="print-only text-xs text-slate-600 mt-1"></div>
+      </div>
+    </section>
+
+    <!-- Entry Form & Live Conditional Fields -->
+    <section id="entry-form-section" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden no-print">
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="form-heading" class="text-sm sm:text-base font-semibold text-slate-900">New Transaction Entry</h2>
+          <p class="text-xs text-slate-500">Select a Transaction type to display its numbered fields (Warehouse is optional)</p>
+        </div>
+        <button id="btn-reset-form" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+          Clear Form
+        </button>
+      </div>
+
+      <form id="tx-form" class="p-4 sm:p-5 space-y-5">
+        <input type="hidden" id="edit-id" value="" />
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="tx-type" class="block text-xs font-semibold text-slate-700 mb-1">Transaction <span class="text-rose-500">*</span></label>
+            <select id="tx-type" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="transshipment">1. Transshipment</option>
+              <option value="redocs">2. Redocs</option>
+              <option value="transit">3. Transit</option>
+              <option value="tug">4. Transfer Under Guard (T.U.G.)</option>
+            </select>
+          </div>
+          <div>
+            <label for="tx-date" class="block text-xs font-semibold text-slate-700 mb-1">Date: <span class="text-rose-500">*</span></label>
+            <input id="tx-date" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="tx-company" class="block text-xs font-semibold text-slate-700 mb-1">Company/Airline Name : <span class="text-rose-500">*</span></label>
+            <input id="tx-company" type="text" required placeholder="e.g., Philippine Airlines / DHL Express" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span id="conditional-title" class="text-xs font-bold uppercase tracking-wider text-indigo-700">1. Transshipment Fields</span>
+            <span class="text-[11px] text-slate-500">Conditional fields auto-switch by transaction</span>
+          </div>
+          <div id="conditional-fields" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        </div>
+
+        <!-- Payable Amount Calculation Bar (Weight value editable here too) -->
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label for="calc-weight-input" class="block text-xs font-semibold text-slate-700 mb-1">Weight Value (<span id="calc-weight-unit-label">kg</span>) — Editable</label>
+              <input id="calc-weight-input" type="number" step="0.01" min="0" value="0" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="tx-rate" class="block text-xs font-semibold text-slate-700 mb-1">Multiplier / Rate <span class="text-rose-500">*</span></label>
+              <input id="tx-rate" type="number" step="0.01" min="0" required value="25.00" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <span class="block text-xs font-semibold text-indigo-800 mb-1">Payable Amount (Weight &times; Rate)</span>
+              <div id="calc-payable-preview" class="w-full rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-base font-bold text-indigo-700 tabular-nums">₱0.00</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-submit-tx" type="submit" class="w-full md:w-auto px-5 py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+              Add Transaction
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Running Totals Section: Yearly, Monthly, Weekly -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-break-avoid print-card">
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Running Totals (Payable Amount, Weight &amp; No. of Pieces)</h2>
+          <p class="text-xs text-slate-500">Aggregated Yearly, Monthly, and Weekly within the selected date range</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 bg-slate-200/70 p-1 rounded-lg no-print" role="tablist">
+          <button type="button" data-period="yearly" class="period-tab px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition">Yearly</button>
+          <button type="button" data-period="monthly" class="period-tab px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">Monthly</button>
+          <button type="button" data-period="weekly" class="period-tab px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">Weekly</button>
+          <button type="button" data-period="all" class="period-tab px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">All Three</button>
+        </div>
+      </div>
+
+      <div id="running-totals-container" class="p-4 sm:p-5 space-y-6"></div>
+    </section>
+
+    <!-- Transaction Ledger & Date Range Print Filter -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-card">
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-900">Transaction Ledger</h2>
+            <p class="text-xs text-slate-500">Filter by date range (for viewing, CSV export &amp; printing) or transaction type</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btn-load-sample" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+              Load Sample Data
+            </button>
+            <button id="btn-clear-all" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- Search, Type & From/To Date Range Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
+          <input id="filter-search" type="text" placeholder="Search company, AWB, registry..." class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="filter-type" aria-label="Filter by transaction type" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800">
+            <option value="all">All Transactions</option>
+            <option value="transshipment">1. Transshipment</option>
+            <option value="redocs">2. Redocs</option>
+            <option value="transit">3. Transit</option>
+            <option value="tug">4. Transfer Under Guard (T.U.G.)</option>
+          </select>
+          <div class="flex items-center gap-1.5">
+            <label for="filter-date-from" class="text-[11px] font-semibold text-slate-600 shrink-0">From:</label>
+            <input id="filter-date-from" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="filter-date-to" class="text-[11px] font-semibold text-slate-600 shrink-0">To:</label>
+            <input id="filter-date-to" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-clear-dates" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+              Clear Dates
+            </button>
+            <button id="btn-ledger-print" type="button" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition">
+              Print Ledger
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100/80 text-slate-600 border-b border-slate-200">
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Date</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Transaction</th>
+              <th class="py-2.5 px-3 font-semibold">Company / Airline</th>
+              <th class="py-2.5 px-3 font-semibold">AWB / Registry / Details</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Pieces</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Weight</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Rate</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Payable Amt</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Running Payable</th>
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Print-Only Sign-off Footer -->
+    <div class="print-only pt-8 grid grid-cols-3 gap-8 text-xs text-slate-700">
+      <div><div class="border-t border-slate-400 pt-1.5 font-medium">Prepared By</div></div>
+      <div><div class="border-t border-slate-400 pt-1.5 font-medium">Verified By</div></div>
+      <div><div class="border-t border-slate-400 pt-1.5 font-medium">Approved By</div></div>
+    </div>
+  </main>
+  </div>
+
+  <!-- Printer Selection Modal -->
+  <div id="printer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Print &amp; Select Available Printer</h3>
+          <p class="text-xs text-slate-400">Select detected printer, orientation &amp; report scope</p>
+        </div>
+        <button id="printer-close" type="button" class="text-slate-400 hover:text-white text-xs font-semibold px-2 py-1">Close</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <label for="printer-select" class="block font-semibold text-slate-700 mb-1">Available Printer Detected</label>
+          <select id="printer-select" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="system">System Print Dialog (All Detected OS Printers)</option>
+          </select>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+            <button id="btn-detect-printers" type="button" class="px-3 py-1.5 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+              Detect USB / Serial Printer
+            </button>
+            <span id="printer-detect-status" class="text-[11px] text-slate-500">OS print dialog lists all installed printers</span>
+          </div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Filter Range for Print</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label for="print-filter-type" class="block text-[11px] font-medium text-slate-600 mb-1">Transaction Type</label>
+              <select id="print-filter-type" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900">
+                <option value="all">All Transactions</option>
+                <option value="transshipment">1. Transshipment</option>
+                <option value="redocs">2. Redocs</option>
+                <option value="transit">3. Transit</option>
+                <option value="tug">4. Transfer Under Guard (T.U.G.)</option>
+              </select>
+            </div>
+            <div>
+              <label for="print-date-from" class="block text-[11px] font-medium text-slate-600 mb-1">From Date</label>
+              <input id="print-date-from" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900" />
+            </div>
+            <div>
+              <label for="print-date-to" class="block text-[11px] font-medium text-slate-600 mb-1">To Date</label>
+              <input id="print-date-to" type="date" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900" />
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="print-orientation" class="block font-semibold text-slate-700 mb-1">Orientation</label>
+            <select id="print-orientation" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900">
+              <option value="landscape">Landscape</option>
+              <option value="portrait">Portrait</option>
+            </select>
+          </div>
+          <div>
+            <label for="print-scope" class="block font-semibold text-slate-700 mb-1">Print Scope</label>
+            <select id="print-scope" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900">
+              <option value="full">Full Report + Totals</option>
+              <option value="ledger">Ledger Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button id="printer-cancel" type="button" class="px-3.5 py-2 rounded-lg font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
+          <button id="btn-confirm-print" type="button" class="px-4 py-2 rounded-lg font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Print Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const CENTRAL_STORAGE_KEY = 'cargo_centralized_hub_v2';
+      const LEGACY_STORAGE_KEY = 'cargo_payable_tracker_v1';
+
+      const DEFAULT_USERS = [
+        { id: 'usr-admin', username: 'admin', displayName: 'System Admin', role: 'ADMIN', password: 'admin123', pin: '1234' },
+        { id: 'usr-subadmin', username: 'subadmin', displayName: 'Operations Sub-Admin', role: 'SUB_ADMIN', password: 'sub123', pin: '2222' },
+        { id: 'usr-guest', username: 'guest', displayName: 'Viewer Guest', role: 'GUEST', password: 'guest123', pin: '0000' }
+      ];
+
+      const TRANSACTION_SCHEMAS = {
+        transshipment: {
+          label: '1. Transshipment',
+          badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+          fields: [
+            { key: 'arrivalDate', label: '1.1 Arrival Date :', type: 'date', required: true },
+            { key: 'warehouse', label: '1.2. Warehouse : (Optional)', type: 'text', placeholder: 'Optional warehouse', required: false },
+            { key: 'awbNo', label: '1.3. Airway Bill No. :', type: 'text', placeholder: 'e.g., 079-12345678', required: true },
+            { key: 'registryNo', label: '1.4. Registry No. :', type: 'text', placeholder: 'e.g., REG-2026-001', required: true },
+            { key: 'pieces', label: '1.5. No. of Pieces :', type: 'number', step: '1', min: '0', placeholder: '0', required: true },
+            { key: 'weight', label: '1.6. Weight :', type: 'number', step: '0.01', min: '0', placeholder: '0.00', required: true },
+            { key: 'departureDate', label: '1.7. Departure Date :', type: 'date', required: false },
+            { key: 'destination', label: '1.8. Destination :', type: 'text', placeholder: 'e.g., NRT / SIN / HKG', required: true }
+          ]
+        },
+        redocs: {
+          label: '2. Redocs',
+          badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+          fields: [
+            { key: 'arrivalDate', label: '2.1. Arrival Date :', type: 'date', required: true },
+            { key: 'awbNo1', label: '2.2. 1st Airway Bill No. :', type: 'text', placeholder: 'e.g., 160-88776655', required: true },
+            { key: 'warehouse', label: '2.3. Warehouse : (Optional)', type: 'text', placeholder: 'Optional warehouse', required: false },
+            { key: 'awbNo2', label: '2.4. 2nd Airway Bill No. :', type: 'text', placeholder: 'e.g., 160-99887766', required: true },
+            { key: 'registryNo', label: '2.5. Registry No. :', type: 'text', placeholder: 'e.g., REG-2026-042', required: true },
+            { key: 'pieces', label: '2.6. No. of Pieces :', type: 'number', step: '1', min: '0', placeholder: '0', required: true },
+            { key: 'weight', label: '2.7. Weight :', type: 'number', step: '0.01', min: '0', placeholder: '0.00', required: true },
+            { key: 'departureDate', label: '2.8. Departure Date :', type: 'date', required: false },
+            { key: 'destination', label: '2.9. Destination:', type: 'text', placeholder: 'e.g., CEB / DVO', required: true }
+          ]
+        },
+        transit: {
+          label: '3. Transit',
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          fields: [
+            { key: 'arrivalDate', label: '3.1. Arrival Date :', type: 'date', required: true },
+            { key: 'warehouse', label: '3.2. Warehouse : (Optional)', type: 'text', placeholder: 'Optional warehouse', required: false },
+            { key: 'awbNo', label: '3.3. Airway Bill No. :', type: 'text', placeholder: 'e.g., 618-44556677', required: true },
+            { key: 'registryNo', label: '3.4. Registry No. :', type: 'text', placeholder: 'e.g., REG-2026-108', required: true },
+            { key: 'portEntry', label: '3.5. Port of Entry :', type: 'text', placeholder: 'e.g., CRK / MNL', required: true },
+            { key: 'portDeparture', label: '3.6. Port of Departure :', type: 'text', placeholder: 'e.g., HKG / TPE', required: true },
+            { key: 'pieces', label: '3.7. No. of Pieces :', type: 'number', step: '1', min: '0', placeholder: '0', required: true },
+            { key: 'weight', label: '3.8. Weight :', type: 'number', step: '0.01', min: '0', placeholder: '0.00', required: true },
+            { key: 'departureDate', label: '3.9. Departure Date :', type: 'date', required: false },
+            { key: 'destination', label: '3.10. Destination :', type: 'text', placeholder: 'e.g., ICN / LAX', required: true }
+          ]
+        },
+        tug: {
+          label: '4. Transfer Under Guard (T.U.G.)',
+          badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+          fields: [
+            { key: 'arrivalDate', label: '4.1. Arrival Date :', type: 'date', required: true },
+            { key: 'warehouse', label: '4.2. Warehouse : (Optional)', type: 'text', placeholder: 'Optional warehouse', required: false },
+            { key: 'awbNo', label: '4.3. Airway Bill No. :', type: 'text', placeholder: 'e.g., 217-33445566', required: true },
+            { key: 'registryNo', label: '4.4. Registry No. :', type: 'text', placeholder: 'e.g., TUG-2026-019', required: true },
+            { key: 'pieces', label: '4.5. No. of Pieces :', type: 'number', step: '1', min: '0', placeholder: '0', required: true },
+            { key: 'weight', label: '4.6. Weight :', type: 'number', step: '0.01', min: '0', placeholder: '0.00', required: true },
+            { key: 'departureDate', label: '4.7. Departure Date :', type: 'date', required: false },
+            { key: 'destination', label: '4.8. Destination :', type: 'text', placeholder: 'e.g., MNL / CEB', required: true }
+          ]
+        }
+      };
+
+      const CURRENCY_SYMBOLS = { PHP: '₱', USD: '$', EUR: '€' };
+
+      const SAMPLE_DATA = [
+        {
+          id: 'sample-1',
+          type: 'transshipment',
+          date: '2025-11-18',
+          company: 'Philippine Airlines',
+          rate: 25,
+          createdBy: 'admin',
+          details: {
+            arrivalDate: '2025-11-17',
+            warehouse: 'PAL Cargo Terminal',
+            awbNo: '079-45120088',
+            registryNo: 'REG-2025-881',
+            pieces: 18,
+            weight: 420.5,
+            departureDate: '2025-11-19',
+            destination: 'NRT'
+          }
+        },
+        {
+          id: 'sample-2',
+          type: 'redocs',
+          date: '2026-11-24',
+          company: 'Cathay Cargo',
+          rate: 25,
+          createdBy: 'subadmin',
+          details: {
+            arrivalDate: '2026-11-23',
+            awbNo1: '160-77112233',
+            warehouse: 'Paircargo Warehouse',
+            awbNo2: '160-77119900',
+            registryNo: 'REG-2026-410',
+            pieces: 12,
+            weight: 315.0,
+            departureDate: '2026-11-25',
+            destination: 'HKG'
+          }
+        },
+        {
+          id: 'sample-3',
+          type: 'transit',
+          date: '2026-12-02',
+          company: 'Singapore Airlines Cargo',
+          rate: 28,
+          createdBy: 'admin',
+          details: {
+            arrivalDate: '2026-12-01',
+            warehouse: '',
+            awbNo: '618-99001122',
+            registryNo: 'REG-2026-502',
+            portEntry: 'CRK',
+            portDeparture: 'SIN',
+            pieces: 30,
+            weight: 860.0,
+            departureDate: '2026-12-03',
+            destination: 'LAX'
+          }
+        },
+        {
+          id: 'sample-4',
+          type: 'tug',
+          date: '2026-12-07',
+          company: 'DHL Express',
+          rate: 35,
+          createdBy: 'subadmin',
+          details: {
+            arrivalDate: '2026-12-06',
+            warehouse: 'Clark Secured Vault',
+            awbNo: '217-55443322',
+            registryNo: 'TUG-2026-091',
+            pieces: 8,
+            weight: 145.25,
+            departureDate: '2026-12-08',
+            destination: 'MNL'
+          }
+        },
+        {
+          id: 'sample-5',
+          type: 'transshipment',
+          date: '2026-12-08',
+          company: 'EVA Air Cargo',
+          rate: 25,
+          createdBy: 'admin',
+          details: {
+            arrivalDate: '2026-12-08',
+            warehouse: 'PAGSS Warehouse',
+            awbNo: '695-11223344',
+            registryNo: 'REG-2026-515',
+            pieces: 22,
+            weight: 510.0,
+            departureDate: '2026-12-09',
+            destination: 'TPE'
+          }
+        }
+      ];
+
+      let state = {
+        transactions: [],
+        users: [],
+        currentUserId: '',
+        isAuthenticated: false,
+        currency: 'PHP',
+        weightUnit: 'kg',
+        defaultRate: 25,
+        driveFolderUrl: 'https://drive.google.com/drive/folders/1Pjha7xw8_Tih8w5ph_ZauPN9HSkLgq7n',
+        driveFileUrl: 'https://drive.google.com/file/d/1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ/view?usp=drive_link',
+        driveScriptUrl: '',
+        autoSync: true,
+        lastUpdated: new Date().toISOString(),
+        activePeriodTab: 'yearly',
+        searchQuery: '',
+        filterType: 'all',
+        filterDateFrom: '',
+        filterDateTo: '',
+        loginMode: 'password'
+      };
+
+      // DOM References
+      const appShell = document.getElementById('app-shell');
+      const btnOpenPrinter = document.getElementById('btn-open-printer');
+      const btnLedgerPrint = document.getElementById('btn-ledger-print');
+      const printFilterType = document.getElementById('print-filter-type');
+      const printDateFrom = document.getElementById('print-date-from');
+      const printDateTo = document.getElementById('print-date-to');
+      const printerModal = document.getElementById('printer-modal');
+      const printerClose = document.getElementById('printer-close');
+      const printerCancel = document.getElementById('printer-cancel');
+      const printerSelect = document.getElementById('printer-select');
+      const btnDetectPrinters = document.getElementById('btn-detect-printers');
+      const printerDetectStatus = document.getElementById('printer-detect-status');
+      const printOrientation = document.getElementById('print-orientation');
+      const printScope = document.getElementById('print-scope');
+      const btnConfirmPrint = document.getElementById('btn-confirm-print');
+      const currentUserNameEl = document.getElementById('current-user-name');
+      const currentRolePillEl = document.getElementById('current-role-pill');
+      const guestBanner = document.getElementById('guest-banner');
+      const btnExitSession = document.getElementById('btn-exit-session');
+      const btnGuestLogin = document.getElementById('btn-guest-login');
+      const usersMenuWrap = document.getElementById('users-menu-wrap');
+      const btnUsersPins = document.getElementById('btn-users-pins');
+      const usersMenuDropdown = document.getElementById('users-menu-dropdown');
+      const menuAddUser = document.getElementById('menu-add-user');
+      const menuDeleteUser = document.getElementById('menu-delete-user');
+      const menuManageUsers = document.getElementById('menu-manage-users');
+      const btnDataHub = document.getElementById('btn-data-hub');
+
+      const entryFormSection = document.getElementById('entry-form-section');
+      const txForm = document.getElementById('tx-form');
+      const editIdInput = document.getElementById('edit-id');
+      const formHeading = document.getElementById('form-heading');
+      const btnSubmitTx = document.getElementById('btn-submit-tx');
+      const btnResetForm = document.getElementById('btn-reset-form');
+      const txTypeSelect = document.getElementById('tx-type');
+      const txDateInput = document.getElementById('tx-date');
+      const txCompanyInput = document.getElementById('tx-company');
+      const txRateInput = document.getElementById('tx-rate');
+      const conditionalTitle = document.getElementById('conditional-title');
+      const conditionalFieldsEl = document.getElementById('conditional-fields');
+      const calcWeightInput = document.getElementById('calc-weight-input');
+      const calcWeightUnitLabel = document.getElementById('calc-weight-unit-label');
+      const calcPayablePreview = document.getElementById('calc-payable-preview');
+
+      const rateControlsWrap = document.getElementById('rate-controls-wrap');
+      const rateReadonlyNote = document.getElementById('rate-readonly-note');
+      const currencySelect = document.getElementById('currency-select');
+      const weightUnitSelect = document.getElementById('weight-unit-select');
+      const defaultRateInput = document.getElementById('default-rate-input');
+      const kpiPayable = document.getElementById('kpi-payable');
+      const kpiCount = document.getElementById('kpi-count');
+      const kpiWeight = document.getElementById('kpi-weight');
+      const kpiPieces = document.getElementById('kpi-pieces');
+
+      const runningTotalsContainer = document.getElementById('running-totals-container');
+      const ledgerTbody = document.getElementById('ledger-tbody');
+      const filterSearch = document.getElementById('filter-search');
+      const filterType = document.getElementById('filter-type');
+      const filterDateFrom = document.getElementById('filter-date-from');
+      const filterDateTo = document.getElementById('filter-date-to');
+      const btnClearDates = document.getElementById('btn-clear-dates');
+
+      const btnExportCsv = document.getElementById('btn-export-csv');
+      const btnPrintReport = document.getElementById('btn-print-report');
+      const btnLoadSample = document.getElementById('btn-load-sample');
+      const btnClearAll = document.getElementById('btn-clear-all');
+
+      // Modals
+      const confirmModal = document.getElementById('confirm-modal');
+      const confirmTitle = document.getElementById('confirm-title');
+      const confirmMessage = document.getElementById('confirm-message');
+      const confirmCancel = document.getElementById('confirm-cancel');
+      const confirmOk = document.getElementById('confirm-ok');
+      let confirmCallback = null;
+
+      const loginModal = document.getElementById('login-modal');
+      const loginClose = document.getElementById('login-close');
+      const loginModePass = document.getElementById('login-mode-pass');
+      const loginModePin = document.getElementById('login-mode-pin');
+      const loginModeRecover = document.getElementById('login-mode-recover');
+      const loginCredentialsFields = document.getElementById('login-credentials-fields');
+      const loginPinFields = document.getElementById('login-pin-fields');
+      const loginForm = document.getElementById('login-form');
+      const recoveryPanel = document.getElementById('recovery-panel');
+      const recoverUsernameForm = document.getElementById('recover-username-form');
+      const recoverPasswordForm = document.getElementById('recover-password-form');
+      const recDisplayName = document.getElementById('rec-display-name');
+      const recPinForUser = document.getElementById('rec-pin-for-user');
+      const recUsernameResult = document.getElementById('rec-username-result');
+      const recUsername = document.getElementById('rec-username');
+      const recPinForPass = document.getElementById('rec-pin-for-pass');
+      const recNewPassword = document.getElementById('rec-new-password');
+      const recPasswordResult = document.getElementById('rec-password-result');
+      const btnContinueGuest = document.getElementById('btn-continue-guest');
+
+      const loginUsername = document.getElementById('login-username');
+      const loginPassword = document.getElementById('login-password');
+      const loginPin = document.getElementById('login-pin');
+      const loginError = document.getElementById('login-error');
+
+      const usersModal = document.getElementById('users-modal');
+      const usersClose = document.getElementById('users-close');
+      const usersModalSubtitle = document.getElementById('users-modal-subtitle');
+      const userForm = document.getElementById('user-form');
+      const userFormTitle = document.getElementById('user-form-title');
+      const userEditId = document.getElementById('user-edit-id');
+      const uUsername = document.getElementById('u-username');
+      const uDisplay = document.getElementById('u-display');
+      const uRole = document.getElementById('u-role');
+      const uPassword = document.getElementById('u-password');
+      const uPin = document.getElementById('u-pin');
+      const btnUserSubmit = document.getElementById('btn-user-submit');
+      const btnUserFormReset = document.getElementById('btn-user-form-reset');
+      const usersTbody = document.getElementById('users-tbody');
+
+      const datahubModal = document.getElementById('datahub-modal');
+      const datahubClose = document.getElementById('datahub-close');
+      const hubTxCount = document.getElementById('hub-tx-count');
+      const hubUserCount = document.getElementById('hub-user-count');
+      const hubLastUpdated = document.getElementById('hub-last-updated');
+      const btnExportJson = document.getElementById('btn-export-json');
+      const inputImportJson = document.getElementById('input-import-json');
+      const driveFileUrlInput = document.getElementById('drive-file-url');
+      const driveOpenFileLink = document.getElementById('drive-open-file-link');
+      const driveFolderUrlInput = document.getElementById('drive-folder-url');
+      const driveScriptUrlInput = document.getElementById('drive-script-url');
+      const driveSyncStatus = document.getElementById('drive-sync-status');
+      const btnSyncPush = document.getElementById('btn-sync-push');
+      const btnSyncPull = document.getElementById('btn-sync-pull');
+      const driveAutoSync = document.getElementById('drive-auto-sync');
+      const btnCopyGas = document.getElementById('btn-copy-gas');
+      const headerDriveDot = document.getElementById('header-drive-dot');
+      const btnToggleLoginPw = document.getElementById('btn-toggle-login-pw');
+      const driveOpenLink = document.getElementById('drive-open-link');
+      const btnSaveDriveUrl = document.getElementById('btn-save-drive-url');
+
+      const voucherModal = document.getElementById('voucher-modal');
+      const voucherClose = document.getElementById('voucher-close');
+      const btnPrintVoucher = document.getElementById('btn-print-voucher');
+      const voucherContent = document.getElementById('voucher-content');
+
+      function getCurrentUser() {
+        return state.users.find((u) => u.id === state.currentUserId) || state.users[0] || DEFAULT_USERS[0];
+      }
+
+      function getCurrentRole() {
+        return getCurrentUser().role;
+      }
+
+      function isAdmin() {
+        return getCurrentRole() === 'ADMIN';
+      }
+
+      function canEditData() {
+        const r = getCurrentRole();
+        return r === 'ADMIN' || r === 'SUB_ADMIN';
+      }
+
+      function getConditionalWeightInput() {
+        return conditionalFieldsEl.querySelector('input[name="weight"]');
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(CENTRAL_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : JSON.parse(JSON.stringify(SAMPLE_DATA));
+            state.users = Array.isArray(parsed.users) && parsed.users.length ? parsed.users : JSON.parse(JSON.stringify(DEFAULT_USERS));
+            state.currentUserId = parsed.currentUserId || state.users[0].id;
+            state.currency = parsed.currency || 'PHP';
+            state.weightUnit = parsed.weightUnit || 'kg';
+            state.defaultRate = typeof parsed.defaultRate === 'number' ? parsed.defaultRate : 25;
+            state.driveFolderUrl = parsed.driveFolderUrl || 'https://drive.google.com/drive/folders/1Pjha7xw8_Tih8w5ph_ZauPN9HSkLgq7n';
+            state.driveFileUrl = parsed.driveFileUrl || 'https://drive.google.com/file/d/1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ/view?usp=drive_link';
+            state.driveScriptUrl = parsed.driveScriptUrl || '';
+            state.autoSync = parsed.autoSync !== false;
+            state.lastUpdated = parsed.lastUpdated || new Date().toISOString();
+            return;
+          }
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            state.transactions = Array.isArray(legacy.transactions) ? legacy.transactions : JSON.parse(JSON.stringify(SAMPLE_DATA));
+            state.currency = legacy.currency || 'PHP';
+            state.defaultRate = typeof legacy.defaultRate === 'number' ? legacy.defaultRate : 25;
+            state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+            saveState();
+            return;
+          }
+        } catch (err) {
+          // Ignore storage read errors
+        }
+        state.transactions = JSON.parse(JSON.stringify(SAMPLE_DATA));
+        state.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+      }
+
+      let syncTimer = null;
+      function scheduleAutoDriveSync() {
+        if (!state.autoSync || !state.driveScriptUrl || !state.driveScriptUrl.startsWith('https://')) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          pushToDrive(true);
+        }, 600);
+      }
+
+      async function pushToDrive(silent = false) {
+        const endpoint = (state.driveScriptUrl || '').trim();
+        if (!endpoint.startsWith('https://')) return;
+        if (!silent) driveSyncStatus.textContent = 'Syncing common data to Google Drive...';
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              version: 2,
+              exportedAt: new Date().toISOString(),
+              currency: state.currency,
+              weightUnit: state.weightUnit,
+              defaultRate: state.defaultRate,
+              users: state.users,
+              transactions: state.transactions
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          driveSyncStatus.textContent = `Auto-synced to Google Drive at ${new Date().toLocaleTimeString('en-US')}.`;
+          if (!silent) showToast('Pushed common data to Google Drive.');
+        } catch (err) {
+          driveSyncStatus.textContent = 'Auto-sync endpoint unreachable; local common storage remains active.';
+          if (!silent) showToast('Sync failed. Use manual JSON backup.', 'error');
+        }
+      }
+
+      async function pullFromDrive(silent = false) {
+        const endpoint = (state.driveScriptUrl || '').trim();
+        if (!endpoint.startsWith('https://')) return;
+        if (!silent) driveSyncStatus.textContent = 'Pulling common data from Google Drive...';
+        try {
+          const res = await fetch(endpoint);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const parsed = await res.json();
+          if (!Array.isArray(parsed.transactions)) throw new Error('Invalid JSON');
+          state.transactions = parsed.transactions;
+          if (Array.isArray(parsed.users) && parsed.users.length) state.users = parsed.users;
+          if (parsed.currency) state.currency = parsed.currency;
+          if (parsed.weightUnit) state.weightUnit = parsed.weightUnit;
+          if (typeof parsed.defaultRate === 'number') state.defaultRate = parsed.defaultRate;
+          saveState(true);
+          if (state.isAuthenticated) renderAll();
+          driveSyncStatus.textContent = `Auto-pulled from Google Drive at ${new Date().toLocaleTimeString('en-US')}.`;
+          if (!silent) showToast('Pulled common data from Google Drive.');
+        } catch (err) {
+          driveSyncStatus.textContent = 'Could not reach Apps Script endpoint; using local common storage.';
+          if (!silent) showToast('Pull failed. Use manual JSON restore.', 'error');
+        }
+      }
+
+      function saveState(skipRemote = false) {
+        state.lastUpdated = new Date().toISOString();
+        try {
+          localStorage.setItem(CENTRAL_STORAGE_KEY, JSON.stringify({
+            transactions: state.transactions,
+            users: state.users,
+            currentUserId: state.currentUserId,
+            currency: state.currency,
+            weightUnit: state.weightUnit,
+            defaultRate: state.defaultRate,
+            driveFolderUrl: state.driveFolderUrl,
+            driveFileUrl: state.driveFileUrl,
+            driveScriptUrl: state.driveScriptUrl,
+            autoSync: state.autoSync,
+            lastUpdated: state.lastUpdated
+          }));
+        } catch (err) {
+          // Ignore storage write errors
+        }
+        if (!skipRemote) scheduleAutoDriveSync();
+      }
+
+      function formatMoney(amount) {
+        const sym = CURRENCY_SYMBOLS[state.currency] || '₱';
+        const val = Number(amount) || 0;
+        return sym + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatNumber(num, decimals = 2) {
+        const val = Number(num) || 0;
+        return val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+        toast.className = `${colors} px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium transition-opacity duration-300 pointer-events-auto`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 2600);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        confirmCallback = onConfirm;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      function applyRoleUI() {
+        const user = getCurrentUser();
+        const role = user.role;
+        currentUserNameEl.textContent = user.username;
+
+        if (role === 'ADMIN') {
+          currentRolePillEl.textContent = 'ADMIN';
+          currentRolePillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30';
+        } else if (role === 'SUB_ADMIN') {
+          currentRolePillEl.textContent = 'SUB-ADMIN';
+          currentRolePillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        } else {
+          currentRolePillEl.textContent = 'GUEST — VIEW ONLY';
+          currentRolePillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        }
+
+        const editable = canEditData();
+        guestBanner.classList.toggle('hidden', editable);
+        usersMenuWrap.classList.toggle('hidden', !editable);
+        btnDataHub.classList.toggle('hidden', !isAdmin());
+        if (headerDriveDot) {
+          headerDriveDot.className = (state.autoSync && state.driveScriptUrl && state.driveScriptUrl.startsWith('https://'))
+            ? 'w-2 h-2 rounded-full bg-emerald-400'
+            : 'w-2 h-2 rounded-full bg-amber-400';
+        }
+        entryFormSection.classList.toggle('hidden', !editable);
+        rateControlsWrap.classList.toggle('hidden', !editable);
+        rateReadonlyNote.classList.toggle('hidden', editable);
+        rateReadonlyNote.textContent = `Currency: ${state.currency} | Rate: ${formatMoney(state.defaultRate)} / ${state.weightUnit}`;
+        calcWeightUnitLabel.textContent = state.weightUnit;
+
+        btnLoadSample.classList.toggle('hidden', !isAdmin());
+        btnClearAll.classList.toggle('hidden', !isAdmin());
+      }
+
+      function renderConditionalFields(type, existingDetails = {}) {
+        const schema = TRANSACTION_SCHEMAS[type] || TRANSACTION_SCHEMAS.transshipment;
+        conditionalTitle.textContent = `${schema.label} Fields`;
+        conditionalFieldsEl.innerHTML = '';
+
+        schema.fields.forEach((field) => {
+          const wrapper = document.createElement('div');
+          const label = document.createElement('label');
+          const inputId = `cond-${field.key}`;
+          label.setAttribute('for', inputId);
+          label.className = 'block text-xs font-medium text-slate-700 mb-1';
+          const unitSuffix = field.key === 'weight' ? ` (${state.weightUnit})` : '';
+          label.innerHTML = `${escapeHtml(field.label)}${escapeHtml(unitSuffix)}${field.required ? ' <span class="text-rose-500">*</span>' : ''}`;
+
+          const input = document.createElement('input');
+          input.id = inputId;
+          input.name = field.key;
+          input.type = field.type;
+          if (field.step) input.step = field.step;
+          if (field.min !== undefined) input.min = field.min;
+          if (field.placeholder) input.placeholder = field.placeholder;
+          if (field.required) input.required = true;
+          input.value = existingDetails[field.key] !== undefined ? existingDetails[field.key] : '';
+          input.className = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+          if (field.key === 'weight') {
+            input.addEventListener('input', () => {
+              calcWeightInput.value = input.value;
+              updateLivePayable();
+            });
+          }
+
+          wrapper.appendChild(label);
+          wrapper.appendChild(input);
+          conditionalFieldsEl.appendChild(wrapper);
+        });
+
+        const wInput = getConditionalWeightInput();
+        calcWeightInput.value = wInput && wInput.value !== '' ? wInput.value : '0';
+        updateLivePayable();
+      }
+
+      function updateLivePayable() {
+        const wInput = getConditionalWeightInput();
+        const weight = wInput ? parseFloat(wInput.value) || 0 : (parseFloat(calcWeightInput.value) || 0);
+        const rate = parseFloat(txRateInput.value) || 0;
+        const payable = weight * rate;
+        calcPayablePreview.textContent = formatMoney(payable);
+      }
+
+      function getISOWeekInfo(dateStr) {
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return { key: 'Unknown', label: 'Unknown' };
+        const d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        const isoYear = d.getUTCFullYear();
+
+        const orig = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+        const origDay = orig.getUTCDay() || 7;
+        const mon = new Date(orig);
+        mon.setUTCDate(orig.getUTCDate() - (origDay - 1));
+        const sun = new Date(mon);
+        sun.setUTCDate(mon.getUTCDate() + 6);
+        const fmt = (dt) => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+        const paddedWeek = String(weekNo).padStart(2, '0');
+        return {
+          key: `${isoYear}-W${paddedWeek}`,
+          label: `${isoYear}-W${paddedWeek} (${fmt(mon)} – ${fmt(sun)})`
+        };
+      }
+
+      function getMonthInfo(dateStr) {
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return { key: 'Unknown', label: 'Unknown' };
+        const dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, 1));
+        return {
+          key: `${parts[0]}-${parts[1]}`,
+          label: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        };
+      }
+
+      function getYearInfo(dateStr) {
+        const year = (dateStr || '').slice(0, 4) || 'Unknown';
+        return { key: year, label: year };
+      }
+
+      function computeAggregations(transactions, mode) {
+        const sorted = [...transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        const map = new Map();
+
+        sorted.forEach((tx) => {
+          let info;
+          if (mode === 'yearly') info = getYearInfo(tx.date);
+          else if (mode === 'monthly') info = getMonthInfo(tx.date);
+          else info = getISOWeekInfo(tx.date);
+
+          if (!map.has(info.key)) {
+            map.set(info.key, { key: info.key, label: info.label, count: 0, pieces: 0, weight: 0, payable: 0 });
+          }
+          const bucket = map.get(info.key);
+          const pieces = Number(tx.details?.pieces) || 0;
+          const weight = Number(tx.details?.weight) || 0;
+          const payable = weight * (Number(tx.rate) || 0);
+
+          bucket.count += 1;
+          bucket.pieces += pieces;
+          bucket.weight += weight;
+          bucket.payable += payable;
+        });
+
+        let runPieces = 0;
+        let runWeight = 0;
+        let runPayable = 0;
+        const rows = [];
+        for (const bucket of map.values()) {
+          runPieces += bucket.pieces;
+          runWeight += bucket.weight;
+          runPayable += bucket.payable;
+          rows.push({ ...bucket, runPieces, runWeight, runPayable });
+        }
+        return rows;
+      }
+
+      function renderPeriodTable(title, rows) {
+        if (rows.length === 0) {
+          return `
+            <div class="border border-slate-200 rounded-lg p-4 text-center text-xs text-slate-500">
+              No transactions found for ${escapeHtml(title)} totals in the selected range.
+            </div>
+          `;
+        }
+        const bodyRows = rows.map((r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(r.label)}</td>
+            <td class="py-2 px-3 text-right tabular-nums text-slate-600">${r.count}</td>
+            <td class="py-2 px-3 text-right tabular-nums text-slate-800">${r.pieces.toLocaleString('en-US')}</td>
+            <td class="py-2 px-3 text-right tabular-nums font-medium text-slate-900">${r.runPieces.toLocaleString('en-US')}</td>
+            <td class="py-2 px-3 text-right tabular-nums text-slate-800">${formatNumber(r.weight, 2)}</td>
+            <td class="py-2 px-3 text-right tabular-nums font-medium text-slate-900">${formatNumber(r.runWeight, 2)}</td>
+            <td class="py-2 px-3 text-right tabular-nums text-indigo-700 font-medium">${formatMoney(r.payable)}</td>
+            <td class="py-2 px-3 text-right tabular-nums font-bold text-indigo-800">${formatMoney(r.runPayable)}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="print-break-avoid">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">${escapeHtml(title)} Running Totals</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                    <th class="py-2 px-3 font-semibold">${escapeHtml(title)} Period</th>
+                    <th class="py-2 px-3 font-semibold text-right">Txns</th>
+                    <th class="py-2 px-3 font-semibold text-right">Pieces</th>
+                    <th class="py-2 px-3 font-semibold text-right">Running Pieces</th>
+                    <th class="py-2 px-3 font-semibold text-right">Weight (${escapeHtml(state.weightUnit)})</th>
+                    <th class="py-2 px-3 font-semibold text-right">Running Weight</th>
+                    <th class="py-2 px-3 font-semibold text-right">Payable Amt</th>
+                    <th class="py-2 px-3 font-semibold text-right">Running Payable</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${bodyRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function isAdminOwnedTx(tx) {
+        if (tx.ownerRole === 'ADMIN') return true;
+        const creator = state.users.find((u) => u.username.toLowerCase() === String(tx.createdBy || '').toLowerCase());
+        return creator ? creator.role === 'ADMIN' : String(tx.createdBy || '').toLowerCase() === 'admin';
+      }
+
+      function getFilteredTransactions() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const from = state.filterDateFrom;
+        const to = state.filterDateTo;
+        const allowAdminData = isAdmin();
+        return state.transactions
+          .filter((tx) => {
+            if (!allowAdminData && isAdminOwnedTx(tx)) return false;
+            if (state.filterType !== 'all' && tx.type !== state.filterType) return false;
+            if (from && (tx.date || '') < from) return false;
+            if (to && (tx.date || '') > to) return false;
+            if (!q) return true;
+            const blob = [
+              tx.date,
+              tx.company,
+              tx.createdBy || '',
+              TRANSACTION_SCHEMAS[tx.type]?.label || '',
+              ...Object.values(tx.details || {})
+            ].join(' ').toLowerCase();
+            return blob.includes(q);
+          })
+          .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      }
+
+      function renderAll() {
+        applyRoleUI();
+        const filtered = getFilteredTransactions();
+
+        let totalPayable = 0;
+        let totalWeight = 0;
+        let totalPieces = 0;
+        filtered.forEach((tx) => {
+          const w = Number(tx.details?.weight) || 0;
+          const p = Number(tx.details?.pieces) || 0;
+          const r = Number(tx.rate) || 0;
+          totalWeight += w;
+          totalPieces += p;
+          totalPayable += w * r;
+        });
+
+        kpiPayable.textContent = formatMoney(totalPayable);
+        kpiCount.textContent = `${filtered.length} transaction${filtered.length === 1 ? '' : 's'}`;
+        kpiWeight.textContent = `${formatNumber(totalWeight, 2)} ${state.weightUnit}`;
+        kpiPieces.textContent = totalPieces.toLocaleString('en-US');
+
+        const tab = state.activePeriodTab;
+        let html = '';
+        if (tab === 'yearly' || tab === 'all') {
+          html += renderPeriodTable('Yearly', computeAggregations(filtered, 'yearly'));
+        }
+        if (tab === 'monthly' || tab === 'all') {
+          html += renderPeriodTable('Monthly', computeAggregations(filtered, 'monthly'));
+        }
+        if (tab === 'weekly' || tab === 'all') {
+          html += renderPeriodTable('Weekly', computeAggregations(filtered, 'weekly'));
+        }
+        runningTotalsContainer.innerHTML = html;
+
+        if (filtered.length === 0) {
+          ledgerTbody.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-8 text-center text-slate-500 text-xs">
+                No matching transactions found for the current filters.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const editable = canEditData();
+        let runningPayable = 0;
+        ledgerTbody.innerHTML = filtered.map((tx) => {
+          const schema = TRANSACTION_SCHEMAS[tx.type] || TRANSACTION_SCHEMAS.transshipment;
+          const d = tx.details || {};
+          const w = Number(d.weight) || 0;
+          const p = Number(d.pieces) || 0;
+          const r = Number(tx.rate) || 0;
+          const payable = w * r;
+          runningPayable += payable;
+
+          const awbText = tx.type === 'redocs'
+            ? `AWB1: ${escapeHtml(d.awbNo1)} | AWB2: ${escapeHtml(d.awbNo2)}`
+            : `AWB: ${escapeHtml(d.awbNo)}`;
+          const portText = tx.type === 'transit'
+            ? ` | Entry: ${escapeHtml(d.portEntry)} &rarr; Dep: ${escapeHtml(d.portDeparture)}`
+            : '';
+          const whText = d.warehouse ? ` | WH: ${escapeHtml(d.warehouse)}` : '';
+          const metaLine = `${awbText} | Reg: ${escapeHtml(d.registryNo)}${whText}${portText} | Dest: ${escapeHtml(d.destination)}`;
+
+          const adminActions = editable
+            ? `<button type="button" data-action="edit" data-id="${escapeHtml(tx.id)}" class="text-indigo-600 hover:text-indigo-800 font-medium mr-2">Edit</button>
+               <button type="button" data-action="delete" data-id="${escapeHtml(tx.id)}" class="text-rose-600 hover:text-rose-800 font-medium">Delete</button>`
+            : '';
+
+          return `
+            <tr class="hover:bg-slate-50/90 align-top">
+              <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-800">${escapeHtml(tx.date)}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${schema.badgeClass}">
+                  ${escapeHtml(schema.label)}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 font-medium text-slate-900">
+                <div>${escapeHtml(tx.company)}</div>
+                <div class="text-[10px] text-slate-400">By: ${escapeHtml(tx.createdBy || 'system')}</div>
+              </td>
+              <td class="py-2.5 px-3 text-slate-600 max-w-xs">
+                <div>${metaLine}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Arr: ${escapeHtml(d.arrivalDate || '—')} &bull; Dep: ${escapeHtml(d.departureDate || '—')}</div>
+              </td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-slate-800">${p.toLocaleString('en-US')}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-slate-800">${formatNumber(w, 2)} ${escapeHtml(state.weightUnit)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-slate-600">${formatMoney(r)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-semibold text-indigo-700">${formatMoney(payable)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-900">${formatMoney(runningPayable)}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap no-print">
+                <button type="button" data-action="voucher" data-id="${escapeHtml(tx.id)}" class="text-slate-700 hover:text-slate-950 font-medium mr-2 underline">Voucher</button>
+                ${adminActions}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function resetForm() {
+        editIdInput.value = '';
+        formHeading.textContent = 'New Transaction Entry';
+        btnSubmitTx.textContent = 'Add Transaction';
+        txForm.reset();
+        txDateInput.value = new Date().toISOString().slice(0, 10);
+        txRateInput.value = state.defaultRate.toFixed(2);
+        renderConditionalFields(txTypeSelect.value);
+      }
+
+      function handleFormSubmit(e) {
+        e.preventDefault();
+        if (!canEditData()) {
+          showToast('View-only mode: sign in as Admin or Sub-Admin.', 'error');
+          return;
+        }
+        const type = txTypeSelect.value;
+        const schema = TRANSACTION_SCHEMAS[type];
+        const details = {};
+
+        for (const field of schema.fields) {
+          const el = conditionalFieldsEl.querySelector(`[name="${field.key}"]`);
+          if (!el) continue;
+          details[field.key] = field.type === 'number' ? (parseFloat(el.value) || 0) : el.value.trim();
+        }
+
+        const existing = editIdInput.value ? state.transactions.find((t) => t.id === editIdInput.value) : null;
+        const record = {
+          id: editIdInput.value || `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          type,
+          date: txDateInput.value,
+          company: txCompanyInput.value.trim(),
+          rate: parseFloat(txRateInput.value) || 0,
+          createdBy: existing?.createdBy || getCurrentUser().username,
+          ownerRole: existing?.ownerRole || getCurrentRole(),
+          details
+        };
+
+        if (editIdInput.value) {
+          const idx = state.transactions.findIndex((t) => t.id === editIdInput.value);
+          if (idx !== -1) state.transactions[idx] = record;
+          showToast('Transaction updated in common storage.');
+        } else {
+          state.transactions.push(record);
+          showToast('Transaction saved to common storage.');
+        }
+
+        saveState();
+        resetForm();
+        renderAll();
+      }
+
+      function startEdit(id) {
+        if (!canEditData()) return;
+        const tx = state.transactions.find((t) => t.id === id);
+        if (!tx || (!isAdmin() && isAdminOwnedTx(tx))) return;
+        editIdInput.value = tx.id;
+        formHeading.textContent = 'Edit Transaction Entry';
+        btnSubmitTx.textContent = 'Save Changes';
+        txTypeSelect.value = tx.type;
+        txDateInput.value = tx.date;
+        txCompanyInput.value = tx.company;
+        txRateInput.value = Number(tx.rate).toFixed(2);
+        renderConditionalFields(tx.type, tx.details || {});
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openVoucher(id) {
+        const tx = state.transactions.find((t) => t.id === id);
+        if (!tx || (!isAdmin() && isAdminOwnedTx(tx))) return;
+        const schema = TRANSACTION_SCHEMAS[tx.type] || TRANSACTION_SCHEMAS.transshipment;
+        const d = tx.details || {};
+        const w = Number(d.weight) || 0;
+        const r = Number(tx.rate) || 0;
+        const payable = w * r;
+
+        const fieldRows = schema.fields.map((f) => `
+          <div class="border border-slate-200 rounded-lg p-2.5 bg-slate-50/60">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">${escapeHtml(f.label)}</div>
+            <div class="text-xs font-semibold text-slate-900 mt-0.5">${escapeHtml(d[f.key] !== undefined && d[f.key] !== '' ? d[f.key] : '—')}</div>
+          </div>
+        `).join('');
+
+        voucherContent.innerHTML = `
+          <div class="flex justify-between items-start border-b-2 border-slate-800 pb-3">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-indigo-700">Official Cargo Voucher</div>
+              <h4 class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtml(schema.label)}</h4>
+              <p class="text-xs text-slate-600">Company / Airline: <span class="font-semibold text-slate-900">${escapeHtml(tx.company)}</span></p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-bold text-slate-900">Voucher #${escapeHtml((d.registryNo || tx.id).toUpperCase())}</div>
+              <div class="text-xs text-slate-600">Date: ${escapeHtml(tx.date)}</div>
+              <div class="text-[11px] text-slate-500">Recorded by: ${escapeHtml(tx.createdBy || 'system')}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            ${fieldRows}
+          </div>
+
+          <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-[11px] text-slate-600">Calculation: <span class="font-semibold">${formatNumber(w, 2)} ${escapeHtml(state.weightUnit)} &times; ${formatMoney(r)}</span></div>
+              <div class="text-[11px] text-slate-500">Currency: ${escapeHtml(state.currency)}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Total Payable Amount</div>
+              <div class="text-2xl font-bold text-indigo-800 tabular-nums">${formatMoney(payable)}</div>
+            </div>
+          </div>
+
+          <div class="pt-6 grid grid-cols-3 gap-6 text-[11px] text-slate-600">
+            <div><div class="border-t border-slate-400 pt-1">Prepared By</div></div>
+            <div><div class="border-t border-slate-400 pt-1">Verified By</div></div>
+            <div><div class="border-t border-slate-400 pt-1">Received / Acknowledged</div></div>
+          </div>
+        `;
+
+        voucherModal.classList.remove('hidden');
+        voucherModal.classList.add('flex');
+      }
+
+      function closeVoucher() {
+        voucherModal.classList.add('hidden');
+        voucherModal.classList.remove('flex');
+        document.body.classList.remove('print-voucher-mode');
+      }
+
+      function openLoginModal() {
+        loginError.classList.add('hidden');
+        recUsernameResult.classList.add('hidden');
+        recPasswordResult.classList.add('hidden');
+        loginForm.reset();
+        setLoginMode('password');
+        loginClose.classList.toggle('hidden', !state.isAuthenticated);
+        appShell.classList.toggle('hidden', !state.isAuthenticated);
+        loginModal.classList.remove('hidden');
+        loginModal.classList.add('flex');
+      }
+
+      function closeLoginModal() {
+        if (!state.isAuthenticated) return;
+        loginModal.classList.add('hidden');
+        loginModal.classList.remove('flex');
+      }
+
+      function unlockAppForUser(user) {
+        state.currentUserId = user.id;
+        state.isAuthenticated = true;
+        saveState();
+        loginModal.classList.add('hidden');
+        loginModal.classList.remove('flex');
+        appShell.classList.remove('hidden');
+        renderAll();
+      }
+
+      function setLoginMode(mode) {
+        state.loginMode = mode;
+        const isPass = mode === 'password';
+        const isPin = mode === 'pin';
+        const isRec = mode === 'recover';
+
+        loginForm.classList.toggle('hidden', isRec);
+        recoveryPanel.classList.toggle('hidden', !isRec);
+        loginCredentialsFields.classList.toggle('hidden', !isPass);
+        loginPinFields.classList.toggle('hidden', !isPin);
+
+        const activeCls = 'flex-1 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition';
+        const idleCls = 'flex-1 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+        loginModePass.className = isPass ? activeCls : idleCls;
+        loginModePin.className = isPin ? activeCls : idleCls;
+        loginModeRecover.className = isRec ? activeCls : idleCls;
+        loginError.classList.add('hidden');
+      }
+
+      function openUsersModal() {
+        if (!canEditData()) return;
+        resetUserForm();
+        renderUsersTable();
+        usersModalSubtitle.textContent = isAdmin()
+          ? 'Admin: create, edit, or remove Admin, Sub-Admin, and Guest accounts'
+          : 'Sub-Admin: create, edit, or remove Guest accounts (Sub-Admin accounts are created by Admin)';
+        usersModal.classList.remove('hidden');
+        usersModal.classList.add('flex');
+      }
+
+      function closeUsersModal() {
+        usersModal.classList.add('hidden');
+        usersModal.classList.remove('flex');
+      }
+
+      function resetUserForm() {
+        userEditId.value = '';
+        userFormTitle.textContent = 'Create New User';
+        btnUserSubmit.textContent = 'Add User';
+        userForm.reset();
+        const adminOpt = uRole.querySelector('option[value="ADMIN"]');
+        const subOpt = uRole.querySelector('option[value="SUB_ADMIN"]');
+        if (adminOpt) adminOpt.disabled = !isAdmin();
+        if (subOpt) subOpt.disabled = !isAdmin();
+        uRole.value = 'GUEST';
+      }
+
+      function renderUsersTable() {
+        const currentId = state.currentUserId;
+        const visibleUsers = isAdmin() ? state.users : state.users.filter((u) => u.role !== 'ADMIN');
+        usersTbody.innerHTML = visibleUsers.map((u) => {
+          // Only Admin can manage ADMIN or SUB_ADMIN; Sub-Admin can only manage GUEST
+          const canManageThisUser = isAdmin() || u.role === 'GUEST';
+          const isSelf = u.id === currentId;
+          const roleBadge = u.role === 'ADMIN'
+            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+            : u.role === 'SUB_ADMIN'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-amber-50 text-amber-700 border-amber-200';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(u.displayName)}${isSelf ? ' <span class="text-[10px] text-indigo-600 font-semibold">(You)</span>' : ''}</td>
+              <td class="py-2.5 px-3 text-slate-700 font-mono">${escapeHtml(u.username)}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${roleBadge}">${escapeHtml(u.role)}</span></td>
+              <td class="py-2.5 px-3 font-mono text-slate-500">&bull;&bull;&bull;&bull;&bull;&bull;</td>
+              <td class="py-2.5 px-3 font-mono text-slate-500">&bull;&bull;&bull;&bull;</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                ${canManageThisUser
+                  ? `<button type="button" data-uaction="edit" data-uid="${escapeHtml(u.id)}" class="text-indigo-600 hover:text-indigo-800 font-medium mr-2">Edit</button>`
+                  : '<span class="text-slate-400 mr-2">Admin Only</span>'}
+                ${canManageThisUser && !isSelf
+                  ? `<button type="button" data-uaction="remove" data-uid="${escapeHtml(u.id)}" class="text-rose-600 hover:text-rose-800 font-medium">Remove</button>`
+                  : ''}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function openDataHub() {
+        if (!isAdmin()) return;
+        hubTxCount.textContent = state.transactions.length.toLocaleString('en-US');
+        hubUserCount.textContent = state.users.length.toLocaleString('en-US');
+        hubLastUpdated.textContent = new Date(state.lastUpdated).toLocaleString('en-US');
+        driveFileUrlInput.value = state.driveFileUrl;
+        driveOpenFileLink.href = state.driveFileUrl;
+        driveFolderUrlInput.value = state.driveFolderUrl;
+        driveOpenLink.href = state.driveFolderUrl;
+        driveScriptUrlInput.value = state.driveScriptUrl;
+        driveAutoSync.checked = state.autoSync;
+        datahubModal.classList.remove('hidden');
+        datahubModal.classList.add('flex');
+      }
+
+      function closeDataHub() {
+        datahubModal.classList.add('hidden');
+        datahubModal.classList.remove('flex');
+      }
+
+      function exportCsv() {
+        const rows = getFilteredTransactions();
+        if (rows.length === 0) {
+          showToast('No transactions to export.', 'error');
+          return;
+        }
+        const headers = [
+          'Date', 'Transaction', 'Company/Airline Name', 'Recorded By', 'Arrival Date', 'Warehouse',
+          'Airway Bill No. / 1st AWB', '2nd Airway Bill No.', 'Registry No.',
+          'Port of Entry', 'Port of Departure', 'No. of Pieces', `Weight (${state.weightUnit})`,
+          'Rate', 'Payable Amount', 'Departure Date', 'Destination'
+        ];
+        const csvLines = [headers.join(',')];
+        rows.forEach((tx) => {
+          const d = tx.details || {};
+          const w = Number(d.weight) || 0;
+          const r = Number(tx.rate) || 0;
+          const vals = [
+            tx.date,
+            TRANSACTION_SCHEMAS[tx.type]?.label || tx.type,
+            tx.company,
+            tx.createdBy || 'system',
+            d.arrivalDate || '',
+            d.warehouse || '',
+            tx.type === 'redocs' ? (d.awbNo1 || '') : (d.awbNo || ''),
+            tx.type === 'redocs' ? (d.awbNo2 || '') : '',
+            d.registryNo || '',
+            d.portEntry || '',
+            d.portDeparture || '',
+            d.pieces ?? 0,
+            w.toFixed(2),
+            r.toFixed(2),
+            (w * r).toFixed(2),
+            d.departureDate || '',
+            d.destination || ''
+          ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+          csvLines.push(vals.join(','));
+        });
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cargo-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSV exported.');
+      }
+
+      function printReport() {
+        document.body.classList.remove('print-voucher-mode');
+        const previousTab = state.activePeriodTab;
+        state.activePeriodTab = 'all';
+        renderAll();
+
+        const rangeText = (state.filterDateFrom || state.filterDateTo)
+          ? `Date Range: ${state.filterDateFrom || 'Start'} to ${state.filterDateTo || 'Present'}`
+          : 'Date Range: All Dates';
+
+        document.getElementById('print-generated-at').textContent =
+          `Printed: ${new Date().toLocaleString('en-US')} by ${getCurrentUser().username}`;
+        document.getElementById('print-filter-summary').textContent =
+          `${rangeText} | ${state.filterType === 'all' ? 'All Transactions' : TRANSACTION_SCHEMAS[state.filterType]?.label}`;
+        document.getElementById('print-rate-note').textContent =
+          `Currency: ${state.currency} | Default Rate: ${formatMoney(state.defaultRate)} / ${state.weightUnit}`;
+
+        window.print();
+
+        setTimeout(() => {
+          state.activePeriodTab = previousTab;
+          renderAll();
+        }, 250);
+      }
+
+      // Event Listeners
+      txTypeSelect.addEventListener('change', () => {
+        renderConditionalFields(txTypeSelect.value);
+      });
+      calcWeightInput.addEventListener('input', () => {
+        const wInput = getConditionalWeightInput();
+        if (wInput) wInput.value = calcWeightInput.value;
+        updateLivePayable();
+      });
+      txRateInput.addEventListener('input', updateLivePayable);
+      txForm.addEventListener('submit', handleFormSubmit);
+      btnResetForm.addEventListener('click', resetForm);
+
+      currencySelect.addEventListener('change', () => {
+        if (!canEditData()) return;
+        state.currency = currencySelect.value;
+        saveState();
+        updateLivePayable();
+        renderAll();
+      });
+
+      weightUnitSelect.addEventListener('change', () => {
+        if (!canEditData()) return;
+        state.weightUnit = weightUnitSelect.value;
+        saveState();
+        renderConditionalFields(txTypeSelect.value, (() => {
+          const wInput = getConditionalWeightInput();
+          return wInput ? { weight: wInput.value } : {};
+        })());
+        renderAll();
+      });
+
+      defaultRateInput.addEventListener('input', () => {
+        if (!canEditData()) return;
+        state.defaultRate = parseFloat(defaultRateInput.value) || 0;
+        if (!editIdInput.value) {
+          txRateInput.value = state.defaultRate.toFixed(2);
+          updateLivePayable();
+        }
+        saveState();
+      });
+
+      document.querySelectorAll('.period-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activePeriodTab = btn.dataset.period;
+          document.querySelectorAll('.period-tab').forEach((b) => {
+            const active = b.dataset.period === state.activePeriodTab;
+            b.className = active
+              ? 'period-tab px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition'
+              : 'period-tab px-3 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+          });
+          renderAll();
+        });
+      });
+
+      filterSearch.addEventListener('input', () => {
+        state.searchQuery = filterSearch.value;
+        renderAll();
+      });
+      filterType.addEventListener('change', () => {
+        state.filterType = filterType.value;
+        renderAll();
+      });
+      filterDateFrom.addEventListener('change', () => {
+        state.filterDateFrom = filterDateFrom.value;
+        renderAll();
+      });
+      filterDateTo.addEventListener('change', () => {
+        state.filterDateTo = filterDateTo.value;
+        renderAll();
+      });
+      btnClearDates.addEventListener('click', () => {
+        state.filterDateFrom = '';
+        state.filterDateTo = '';
+        filterDateFrom.value = '';
+        filterDateTo.value = '';
+        renderAll();
+      });
+
+      ledgerTbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        if (action === 'voucher') {
+          openVoucher(id);
+        } else if (action === 'edit' && canEditData()) {
+          startEdit(id);
+        } else if (action === 'delete' && canEditData()) {
+          openConfirm('Delete Transaction', 'Remove this transaction from the common storage ledger?', () => {
+            state.transactions = state.transactions.filter((t) => t.id !== id);
+            saveState();
+            renderAll();
+            showToast('Transaction deleted.');
+          });
+        }
+      });
+
+      btnLoadSample.addEventListener('click', () => {
+        if (!isAdmin()) return;
+        openConfirm('Load Sample Data', 'Replace current common ledger with sample transactions?', () => {
+          state.transactions = JSON.parse(JSON.stringify(SAMPLE_DATA));
+          saveState();
+          renderAll();
+          showToast('Sample data loaded.');
+        });
+      });
+
+      btnClearAll.addEventListener('click', () => {
+        if (!isAdmin()) return;
+        openConfirm('Clear All Transactions', 'Remove all transactions from the common ledger? Continue?', () => {
+          state.transactions = [];
+          saveState();
+          renderAll();
+          showToast('All transactions cleared.');
+        });
+      });
+
+      confirmCancel.addEventListener('click', closeConfirm);
+      confirmOk.addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+
+      // Exit & Login Modal Events
+      btnExitSession.addEventListener('click', () => {
+        state.isAuthenticated = false;
+        state.currentUserId = '';
+        openLoginModal();
+      if (state.autoSync && state.driveScriptUrl) pullFromDrive(true);
+        showToast('Session exited. Common data preserved.');
+      });
+      btnGuestLogin.addEventListener('click', openLoginModal);
+      loginClose.addEventListener('click', closeLoginModal);
+      loginModePass.addEventListener('click', () => setLoginMode('password'));
+      loginModePin.addEventListener('click', () => setLoginMode('pin'));
+      loginModeRecover.addEventListener('click', () => setLoginMode('recover'));
+      document.getElementById('btn-forgot-link').addEventListener('click', () => setLoginMode('recover'));
+      btnToggleLoginPw.addEventListener('click', () => {
+        const isHidden = loginPassword.type === 'password';
+        loginPassword.type = isHidden ? 'text' : 'password';
+        btnToggleLoginPw.textContent = isHidden ? 'Hide' : 'Show';
+      });
+      document.getElementById('btn-back-to-login').addEventListener('click', () => setLoginMode('password'));
+
+      btnContinueGuest.addEventListener('click', () => {
+        const guest = state.users.find((u) => u.role === 'GUEST');
+        if (guest) {
+          unlockAppForUser(guest);
+          showToast('Viewing as GUEST (View Only).');
+        }
+      });
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let matched = null;
+        if (state.loginMode === 'password') {
+          const uname = loginUsername.value.trim().toLowerCase();
+          const pwd = loginPassword.value;
+          matched = state.users.find((u) => u.username.toLowerCase() === uname && u.password === pwd);
+        } else {
+          const pin = loginPin.value.trim();
+          matched = state.users.find((u) => u.pin === pin);
+        }
+
+        if (!matched) {
+          loginError.textContent = 'Invalid credentials or PIN. Use Recovery if needed.';
+          loginError.classList.remove('hidden');
+          return;
+        }
+
+        unlockAppForUser(matched);
+        showToast(`Signed in as ${matched.username} (${matched.role}).`);
+      });
+
+      // Username & Password Recovery
+      recoverUsernameForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dName = recDisplayName.value.trim().toLowerCase();
+        const pin = recPinForUser.value.trim();
+        const found = state.users.find((u) => u.displayName.toLowerCase() === dName && u.pin === pin);
+        recUsernameResult.classList.remove('hidden');
+        if (found) {
+          recUsernameResult.className = 'text-xs font-medium text-emerald-700';
+          recUsernameResult.textContent = `Recovered username: ${found.username} (${found.role})`;
+        } else {
+          recUsernameResult.className = 'text-xs font-medium text-rose-600';
+          recUsernameResult.textContent = 'No account matched that Display Name and PIN.';
+        }
+      });
+
+      recoverPasswordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const uname = recUsername.value.trim().toLowerCase();
+        const pin = recPinForPass.value.trim();
+        const newPwd = recNewPassword.value;
+        const idx = state.users.findIndex((u) => u.username.toLowerCase() === uname && u.pin === pin);
+        recPasswordResult.classList.remove('hidden');
+        if (idx !== -1) {
+          state.users[idx].password = newPwd;
+          saveState();
+          recPasswordResult.className = 'text-xs font-medium text-emerald-700';
+          recPasswordResult.textContent = 'Password updated! You can now sign in.';
+          recoverPasswordForm.reset();
+        } else {
+          recPasswordResult.className = 'text-xs font-medium text-rose-600';
+          recPasswordResult.textContent = 'Username and PIN did not match.';
+        }
+      });
+
+      // Users / PINs Modal Events
+      btnUsersPins.addEventListener('click', (e) => {
+        e.stopPropagation();
+        usersMenuDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!usersMenuWrap.contains(e.target)) {
+          usersMenuDropdown.classList.add('hidden');
+        }
+      });
+      menuAddUser.addEventListener('click', () => {
+        usersMenuDropdown.classList.add('hidden');
+        openUsersModal();
+        uUsername.focus();
+      });
+      menuDeleteUser.addEventListener('click', () => {
+        usersMenuDropdown.classList.add('hidden');
+        openUsersModal();
+        usersTbody.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast('Click Remove on any eligible user to delete.');
+      });
+      menuManageUsers.addEventListener('click', () => {
+        usersMenuDropdown.classList.add('hidden');
+        openUsersModal();
+      });
+      usersClose.addEventListener('click', closeUsersModal);
+      btnUserFormReset.addEventListener('click', resetUserForm);
+
+      userForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!canEditData()) return;
+        const username = uUsername.value.trim();
+        const displayName = uDisplay.value.trim();
+        const role = uRole.value;
+        const password = uPassword.value;
+        const pin = uPin.value.trim();
+
+        if (!isAdmin() && (role === 'ADMIN' || role === 'SUB_ADMIN')) {
+          showToast('Only Admin can create Admin or Sub-Admin accounts.', 'error');
+          return;
+        }
+
+        const editingId = userEditId.value;
+        const dupUsername = state.users.find((u) => u.username.toLowerCase() === username.toLowerCase() && u.id !== editingId);
+        if (dupUsername) {
+          showToast('Username already exists.', 'error');
+          return;
+        }
+        const dupPin = state.users.find((u) => u.pin === pin && u.id !== editingId);
+        if (dupPin) {
+          showToast('PIN is already assigned to another user.', 'error');
+          return;
+        }
+
+        if (editingId) {
+          const idx = state.users.findIndex((u) => u.id === editingId);
+          if (idx !== -1) {
+            state.users[idx] = { ...state.users[idx], username, displayName, role, password, pin };
+            showToast('User updated.');
+          }
+        } else {
+          state.users.push({
+            id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            username,
+            displayName,
+            role,
+            password,
+            pin
+          });
+          showToast('User created.');
+        }
+
+        saveState();
+        resetUserForm();
+        renderUsersTable();
+        applyRoleUI();
+      });
+
+      usersTbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-uaction]');
+        if (!btn) return;
+        const uid = btn.dataset.uid;
+        const user = state.users.find((u) => u.id === uid);
+        if (!user) return;
+        if (!isAdmin() && user.role !== 'GUEST') return;
+
+        if (btn.dataset.uaction === 'edit') {
+          userEditId.value = user.id;
+          userFormTitle.textContent = `Edit User: ${user.username}`;
+          btnUserSubmit.textContent = 'Save User';
+          uUsername.value = user.username;
+          uDisplay.value = user.displayName;
+          uRole.value = user.role;
+          uPassword.value = user.password;
+          uPin.value = user.pin;
+        } else if (btn.dataset.uaction === 'remove') {
+          if (uid === state.currentUserId) {
+            showToast('Cannot remove the currently signed-in user.', 'error');
+            return;
+          }
+          const adminCount = state.users.filter((u) => u.role === 'ADMIN').length;
+          if (user.role === 'ADMIN' && adminCount <= 1) {
+            showToast('At least one ADMIN account must remain.', 'error');
+            return;
+          }
+          openConfirm('Remove User', `Remove user "${user.username}" (${user.role})?`, () => {
+            state.users = state.users.filter((u) => u.id !== uid);
+            saveState();
+            renderUsersTable();
+            showToast('User removed.');
+          });
+        }
+      });
+
+      // Common Data Storage Hub Events
+      btnDataHub.addEventListener('click', openDataHub);
+      datahubClose.addEventListener('click', closeDataHub);
+      btnSaveDriveUrl.addEventListener('click', () => {
+        const folderVal = driveFolderUrlInput.value.trim();
+        const fileVal = driveFileUrlInput.value.trim();
+        const scriptVal = driveScriptUrlInput.value.trim();
+        if (!folderVal.startsWith('https://') || !fileVal.startsWith('https://')) {
+          showToast('Please enter valid https:// Google Drive URLs.', 'error');
+          return;
+        }
+        state.driveFolderUrl = folderVal;
+        state.driveFileUrl = fileVal;
+        state.driveScriptUrl = scriptVal;
+        driveOpenLink.href = folderVal;
+        driveOpenFileLink.href = fileVal;
+        saveState();
+        showToast('Google Drive links saved.');
+      });
+
+      driveAutoSync.addEventListener('change', () => {
+        state.autoSync = driveAutoSync.checked;
+        saveState(true);
+        showToast(state.autoSync ? 'Auto-Sync enabled.' : 'Auto-Sync paused.');
+      });
+
+      btnCopyGas.addEventListener('click', () => {
+        const gasCode = `const FILE_ID = '1kwdAh2N0cS9b6ILmiW4imb82hiN_56NZ';
+function doGet() {
+  const file = DriveApp.getFileById(FILE_ID);
+  return ContentService.createTextOutput(file.getBlob().getDataAsString())
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const file = DriveApp.getFileById(FILE_ID);
+  file.setContent(e.postData.contents);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: new Date().toISOString() }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(gasCode).then(() => showToast('Apps Script (Code.gs) copied!')).catch(() => showToast('Copy failed.', 'error'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = gasCode;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Apps Script (Code.gs) copied!');
+        }
+      });
+
+      btnSyncPush.addEventListener('click', () => {
+        state.driveScriptUrl = driveScriptUrlInput.value.trim();
+        if (!state.driveScriptUrl.startsWith('https://')) {
+          showToast('Enter an https:// Apps Script URL first, or use Download Backup (.json).', 'error');
+          return;
+        }
+        saveState(true);
+        pushToDrive(false);
+      });
+
+      btnSyncPull.addEventListener('click', () => {
+        state.driveScriptUrl = driveScriptUrlInput.value.trim();
+        if (!state.driveScriptUrl.startsWith('https://')) {
+          showToast('Enter an https:// Apps Script URL first, or use Restore Backup (.json).', 'error');
+          return;
+        }
+        saveState(true);
+        pullFromDrive(false);
+      });
+
+            voucherClose.addEventListener('click', closeVoucher);
+      btnPrintVoucher.addEventListener('click', () => {
+        document.body.classList.add('print-voucher-mode');
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove('print-voucher-mode');
+        }, 250);
+      });
+
+      btnExportCsv.addEventListener('click', exportCsv);
+      btnPrintReport.addEventListener('click', printReport);
+      function openPrinterModal(defaultScope = 'full') {
+        printScope.value = defaultScope;
+        printFilterType.value = state.filterType;
+        printDateFrom.value = state.filterDateFrom;
+        printDateTo.value = state.filterDateTo;
+        printerModal.classList.remove('hidden');
+        printerModal.classList.add('flex');
+      }
+      btnOpenPrinter.addEventListener('click', () => openPrinterModal('full'));
+      btnLedgerPrint.addEventListener('click', () => openPrinterModal('ledger'));
+      function closePrinterModal() {
+        printerModal.classList.add('hidden');
+        printerModal.classList.remove('flex');
+      }
+      printerClose.addEventListener('click', closePrinterModal);
+      printerCancel.addEventListener('click', closePrinterModal);
+
+      btnDetectPrinters.addEventListener('click', async () => {
+        const found = [];
+        try {
+          if (navigator.usb && navigator.usb.getDevices) {
+            const devices = await navigator.usb.getDevices();
+            devices.forEach((d, idx) => {
+              found.push({ id: `usb-${idx}`, name: d.productName || `USB Printer (${d.vendorId}:${d.productId})` });
+            });
+          }
+          if (navigator.serial && navigator.serial.getPorts) {
+            const ports = await navigator.serial.getPorts();
+            ports.forEach((p, idx) => {
+              found.push({ id: `ser-${idx}`, name: `Serial Printer Port #${idx + 1}` });
+            });
+          }
+          if (found.length === 0 && navigator.usb && navigator.usb.requestDevice) {
+            try {
+              const dev = await navigator.usb.requestDevice({ filters: [{ classCode: 7 }] });
+              if (dev) found.push({ id: 'usb-req', name: dev.productName || 'USB Printer' });
+            } catch (err) {
+              // User cancelled or browser blocked
+            }
+          }
+        } catch (err) {
+          // Ignore browser permission errors
+        }
+
+        if (found.length > 0) {
+          printerSelect.innerHTML = '<option value="system">System Print Dialog (All Detected OS Printers)</option>' +
+            found.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+          printerDetectStatus.textContent = `${found.length} USB/Serial printer(s) detected.`;
+        } else {
+          printerDetectStatus.textContent = 'No USB/Serial printer paired; use System Print Dialog for installed printers.';
+        }
+      });
+
+      btnConfirmPrint.addEventListener('click', () => {
+        state.filterType = printFilterType.value;
+        state.filterDateFrom = printDateFrom.value;
+        state.filterDateTo = printDateTo.value;
+        filterType.value = state.filterType;
+        filterDateFrom.value = state.filterDateFrom;
+        filterDateTo.value = state.filterDateTo;
+        renderAll();
+
+        const orient = printOrientation.value === 'portrait' ? 'portrait' : 'landscape';
+        const scope = printScope.value;
+        let styleEl = document.getElementById('dynamic-print-page');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'dynamic-print-page';
+          document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = `@media print { @page { size: ${orient}; margin: 12mm; } }`;
+
+        const totalsSection = runningTotalsContainer.closest('section');
+        if (totalsSection && scope === 'ledger') {
+          totalsSection.classList.add('no-print');
+        }
+        closePrinterModal();
+        printReport();
+        if (totalsSection && scope === 'ledger') {
+          setTimeout(() => totalsSection.classList.remove('no-print'), 300);
+        }
+      });
+
+      // Initialize on Login Page
+      loadState();
+      state.isAuthenticated = false;
+      state.currentUserId = '';
+      currencySelect.value = state.currency;
+      weightUnitSelect.value = state.weightUnit;
+      defaultRateInput.value = state.defaultRate.toFixed(2);
+      resetForm();
+      openLoginModal();
+    })();
+  </script>
+</body>
+</html>
